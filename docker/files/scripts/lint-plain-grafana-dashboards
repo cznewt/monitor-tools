@@ -2,11 +2,11 @@
 
 BUILD_DIR="${BUILD_DIR:=/build/default/plain/grafana-dashboards}"
 
-json_files=$(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.json")
+mapfile -d '' -t json_files < <(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.json" -print0 | sort -z)
 
-if [ -z "$json_files" ]; then echo "No *.json files found in '$BUILD_DIR'."; exit 1; fi
+if [ ${#json_files[@]} -eq 0 ]; then echo "No *.json files found in '$BUILD_DIR'."; exit 1; fi
 
-for json_file in $json_files; do
+for json_file in "${json_files[@]}"; do
   echo "Linting plain GrafanaDashobard $json_file..."
-  dashboard-linter lint $json_file
+  dashboard-linter lint "$json_file"
 done
