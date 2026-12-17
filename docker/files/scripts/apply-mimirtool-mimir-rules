@@ -2,16 +2,16 @@
 
 BUILD_DIR="${BUILD_DIR:=/build/default/mimirtool/mimir-rules}"
 
-yaml_files=$(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml")
+mapfile -d '' -t yaml_files < <(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml" -print0 | sort -z)
 
 fail=0
-if [ -z "$yaml_files" ]; then echo "No *.yaml files in '$BUILD_DIR', nothing to apply."; exit 0; fi
+if [ ${#yaml_files[@]} -eq 0 ]; then echo "No *.yaml files in '$BUILD_DIR', nothing to apply."; exit 0; fi
 
 if [ -z "$MIMIR_ADDRESS" ]; then echo "MIMIR_ADDRESS not set, cannot connect to Mimir server."; exit 1; fi
 if [ -z "$MIMIR_TENANT_ID" ]; then echo "MIMIR_TENANT_ID not set, cannot connect to Mimir server."; exit 1; fi
 
-for yaml_file in $yaml_files; do
-  echo "Applying $yaml_file mimirtool MimirRules to $MIMIR_ADDRESS/$MIMIR_TENANT_ID"
+for yaml_file in "${yaml_files[@]}"; do
+  echo "Applying "$yaml_file" mimirtool MimirRules to $MIMIR_ADDRESS/$MIMIR_TENANT_ID"
   mimirtool rules load "$yaml_file" || fail=1
 done
 exit $fail

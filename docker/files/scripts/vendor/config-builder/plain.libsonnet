@@ -1,3 +1,7 @@
+// a rule group's name in a file name or ConfigMap key: only letters, digits, '.', '_' and '-';
+// anything else (a space, '/') becomes '-', as the scripts loop over unquoted file lists
+local fileName(name) = std.join('', [if std.length(std.findSubstr(c, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-')) > 0 then c else '-' for c in std.stringChars(name)]);
+
 {
   grafanaDashboards(mixin, config)::
     {
@@ -10,11 +14,11 @@
     // one Prometheus rule file per group - a file starts with `groups:`, which is
     // what promtool and pint parse; a bare group is not a rule file
     {
-      [config.mixinName + '-' + group.name + '.yaml']: std.manifestYamlDoc({ groups: [group] }, indent_array_in_object=true, quote_keys=false)
+      [config.mixinName + '-' + fileName(group.name) + '.yaml']: std.manifestYamlDoc({ groups: [group] }, indent_array_in_object=true, quote_keys=false)
       for group in rules.groups
     } +
     {
-      [config.mixinName + '-' + group.name + '.yaml']: std.manifestYamlDoc({ groups: [group] }, indent_array_in_object=true, quote_keys=false)
+      [config.mixinName + '-' + fileName(group.name) + '.yaml']: std.manifestYamlDoc({ groups: [group] }, indent_array_in_object=true, quote_keys=false)
       for group in alerts.groups
     },
 }

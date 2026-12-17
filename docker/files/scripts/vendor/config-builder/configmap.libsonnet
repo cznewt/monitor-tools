@@ -1,3 +1,7 @@
+// a rule group's name in a file name or ConfigMap key: only letters, digits, '.', '_' and '-';
+// anything else (a space, '/') becomes '-', as the scripts loop over unquoted file lists
+local fileName(name) = std.join('', [if std.length(std.findSubstr(c, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-')) > 0 then c else '-' for c in std.stringChars(name)]);
+
 {
   grafanaDashboards(mixin, config)::
     local namespace = (if std.objectHasAll(config, 'grafanaNamespace') then config.grafanaNamespace else 'default');
@@ -72,7 +76,7 @@
           namespace: namespace,
         } + (if std.length(labels) > 0 then { labels: labels } else {}),
         data: {
-          [config.mixinName + '-' + group.name + '.yaml']: std.manifestYamlDoc(
+          [config.mixinName + '-' + fileName(group.name) + '.yaml']: std.manifestYamlDoc(
             { groups: [group] }, indent_array_in_object=true, quote_keys=false
           )
           for group in groups

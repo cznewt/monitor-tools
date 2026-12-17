@@ -2,11 +2,11 @@
 
 BUILD_DIR="${BUILD_DIR:=/build/default/mimirtool/mimir-rules}"
 
-yaml_files=$(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml")
+mapfile -d '' -t yaml_files < <(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml" -print0 | sort -z)
 
-if [ -z "$yaml_files" ]; then echo "No *.yaml files found in '$BUILD_DIR'."; exit 1; fi
+if [ ${#yaml_files[@]} -eq 0 ]; then echo "No *.yaml files found in '$BUILD_DIR'."; exit 1; fi
 
-for yaml_file in $yaml_files; do
+for yaml_file in "${yaml_files[@]}"; do
   echo "Linting $config_file mimirtool AlertmanagerConfig $yaml_file..."
-  mimirtool rules lint $yaml_file
+  mimirtool rules lint "$yaml_file"
 done

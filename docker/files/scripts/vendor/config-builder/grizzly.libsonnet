@@ -1,3 +1,7 @@
+// a rule group's name in a file name or ConfigMap key: only letters, digits, '.', '_' and '-';
+// anything else (a space, '/') becomes '-', as the scripts loop over unquoted file lists
+local fileName(name) = std.join('', [if std.length(std.findSubstr(c, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-')) > 0 then c else '-' for c in std.stringChars(name)]);
+
 local utils = (import './utils.libsonnet');
 
 {
@@ -152,7 +156,7 @@ local utils = (import './utils.libsonnet');
   prometheusRuleGroups(mixin, config)::
     local namespace = if std.objectHas(config, 'prometheusNamespace') then config.prometheusNamespace else 'default';
     {
-      [group.name + '.yaml']: std.manifestYamlDoc({
+      [fileName(group.name) + '.yaml']: std.manifestYamlDoc({
         apiVersion: 'grizzly.grafana.com/v1alpha1',
         kind: 'PrometheusRuleGroup',
         metadata: {
@@ -166,7 +170,7 @@ local utils = (import './utils.libsonnet');
       for group in mixin.prometheusRules.groups
     } +
     {
-      [group.name + '.yaml']: std.manifestYamlDoc({
+      [fileName(group.name) + '.yaml']: std.manifestYamlDoc({
         apiVersion: 'grizzly.grafana.com/v1alpha1',
         kind: 'PrometheusRuleGroup',
         metadata: {

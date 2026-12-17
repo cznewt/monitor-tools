@@ -7,9 +7,9 @@
 
 BUILD_DIR="${BUILD_DIR:=/build/default/lokitool/loki-rules}"
 
-yaml_files=$(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml")
+mapfile -d '' -t yaml_files < <(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml" -print0 | sort -z)
 
-if [ -z "$yaml_files" ]; then echo "No *.yaml files in '$BUILD_DIR', nothing to apply."; exit 0; fi
+if [ ${#yaml_files[@]} -eq 0 ]; then echo "No *.yaml files in '$BUILD_DIR', nothing to apply."; exit 0; fi
 
 if [ -z "$LOKI_ADDRESS" ]; then echo "LOKI_ADDRESS not set, cannot connect to Loki server."; exit 1; fi
 if [ -z "$LOKI_TENANT_ID" ]; then echo "LOKI_TENANT_ID not set, cannot connect to Loki server."; exit 1; fi
@@ -18,8 +18,8 @@ AUTH=()
 if [ -n "$LOKI_USER" ] && [ -n "$LOKI_PASSWORD" ]; then AUTH=(-u "$LOKI_USER:$LOKI_PASSWORD"); fi
 
 fail=0
-for yaml_file in $yaml_files; do
-  echo "Applying $yaml_file lokitool LokiRules to $LOKI_ADDRESS/$LOKI_TENANT_ID"
+for yaml_file in "${yaml_files[@]}"; do
+  echo "Applying "$yaml_file" lokitool LokiRules to $LOKI_ADDRESS/$LOKI_TENANT_ID"
   if command -v lokitool >/dev/null 2>&1; then
     lokitool rules load "$yaml_file" || fail=1
     continue

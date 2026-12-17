@@ -7,13 +7,13 @@
 
 BUILD_DIR="${BUILD_DIR:=/build/default/configmap/loki-rules}"
 
-yaml_files=$(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml")
-if [ -z "$yaml_files" ]; then echo "No *.yaml files found in '$BUILD_DIR'."; exit 0; fi
+mapfile -d '' -t yaml_files < <(find "$BUILD_DIR" -maxdepth 1 -type f -name "*.yaml" -print0 | sort -z)
+if [ ${#yaml_files[@]} -eq 0 ]; then echo "No *.yaml files found in '$BUILD_DIR'."; exit 0; fi
 
 fail=0
-for yaml_file in $yaml_files; do
+for yaml_file in "${yaml_files[@]}"; do
   name=$(yq eval '.metadata.name' "$yaml_file"); namespace=$(yq eval '.metadata.namespace' "$yaml_file")
-  echo "Applying $yaml_file Loki rules ConfigMap $namespace/$name"
+  echo "Applying "$yaml_file" Loki rules ConfigMap $namespace/$name"
   if kubectl apply -f "$yaml_file"; then
     echo "OK   $namespace/$name"
   else

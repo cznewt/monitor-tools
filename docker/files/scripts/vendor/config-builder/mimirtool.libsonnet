@@ -1,3 +1,7 @@
+// a rule group's name in a file name or ConfigMap key: only letters, digits, '.', '_' and '-';
+// anything else (a space, '/') becomes '-', as the scripts loop over unquoted file lists
+local fileName(name) = std.join('', [if std.length(std.findSubstr(c, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-')) > 0 then c else '-' for c in std.stringChars(name)]);
+
 {
   alertmanagerConfig(config)::
     {
@@ -18,7 +22,7 @@
     // its alert groups (e.g. when another mixin alerts on the same things)
     local alerts = (if std.objectHasAll(mixin, 'prometheusAlerts') && std.get(config, 'mimirAlerts', true) != false then mixin.prometheusAlerts else { groups: [] });
     {
-      [alertNamespace + '-' + group.name + '.yaml']: std.manifestYamlDoc({
+      [alertNamespace + '-' + fileName(group.name) + '.yaml']: std.manifestYamlDoc({
         namespace: alertNamespace,
         groups: [
           group,
@@ -32,7 +36,7 @@
     local namespace = (if std.objectHasAll(config, 'mimirNamespace') then config.mimirNamespace else config.mixinName);
     local rules = (if std.objectHasAll(mixin, 'prometheusRules') then mixin.prometheusRules else { groups: [] });
     {
-      [namespace + '-' + group.name + '.yaml']: std.manifestYamlDoc({
+      [namespace + '-' + fileName(group.name) + '.yaml']: std.manifestYamlDoc({
         namespace: namespace,
         groups: [
           group,
@@ -48,7 +52,7 @@
     local rules = (if std.objectHasAll(mixin, 'prometheusRules') then mixin.prometheusRules else { groups: [] });
     local alerts = (if std.objectHasAll(mixin, 'prometheusAlerts') && std.get(config, 'mimirAlerts', true) != false then mixin.prometheusAlerts else { groups: [] });
     {
-      [alertNamespace + '-' + group.name + '.yaml']: std.manifestYamlDoc({
+      [alertNamespace + '-' + fileName(group.name) + '.yaml']: std.manifestYamlDoc({
         namespace: alertNamespace,
         groups: [
           group,
@@ -58,7 +62,7 @@
       if !std.member(lokiRuleGroups, group.name)
     } +
     {
-      [namespace + '-' + group.name + '.yaml']: std.manifestYamlDoc({
+      [namespace + '-' + fileName(group.name) + '.yaml']: std.manifestYamlDoc({
         namespace: namespace,
         groups: [
           group,
